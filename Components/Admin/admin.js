@@ -1,33 +1,29 @@
-import { 
-    onAuthStateChanged, 
-    signOut, 
-    createUserWithEmailAndPassword, 
-    signOut as secondarySignOut 
+import {
+    createUserWithEmailAndPassword,
+    signOut as secondarySignOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { ref, get, set, remove, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { auth, database, secondaryAuth } from "../../JavaScript/firebase-config.js";
-
-const ADMIN_EMAIL = 'teacher@uk-quran.com';
+import { ADMIN_EMAIL, buildStudentAuthEmail, performLogout, requireAdmin } from "../../JavaScript/core/auth.js";
+import { escapeHtml, lockBodyScroll, showToast, toAuthPassword, unlockBodyScroll } from "../../JavaScript/core/utils.js";
 
 const teachersContainer = document.getElementById('teachers-container');
-const toastContainer = document.getElementById('toast-container');
 
-// Modals & Forms
+// Teacher Modal & Form
 const modalTeacher = document.getElementById('modal-teacher');
 const modalTeacherTitle = document.getElementById('modal-teacher-title');
 const formTeacher = document.getElementById('form-teacher');
 const teacherModeInput = document.getElementById('teacher-mode');
 const editingTeacherUidInput = document.getElementById('editing-teacher-uid');
 const teacherNameInput = document.getElementById('teacher-name');
-const teacherNameHint = document.getElementById('teacher-name-hint');
 const teacherEmailInput = document.getElementById('teacher-email');
 const teacherEmailHint = document.getElementById('teacher-email-hint');
 const teacherPasswordGroup = document.getElementById('teacher-password-group');
 const teacherPasswordInput = document.getElementById('teacher-password');
-const teacherPasswordHint = document.getElementById('teacher-password-hint');
 const btnOpenAddTeacher = document.getElementById('btn-open-add-teacher');
 const btnCloseTeacherModal = document.getElementById('btn-close-teacher-modal');
 
+// Student Modal & Form
 const modalAdminStudent = document.getElementById('modal-admin-student');
 const adminStudentModalTitle = document.getElementById('admin-student-modal-title');
 const formAdminStudent = document.getElementById('form-admin-student');
@@ -35,13 +31,12 @@ const studentModeInput = document.getElementById('student-mode');
 const targetTeacherUidInput = document.getElementById('target-teacher-uid');
 const editingStudentIdInput = document.getElementById('editing-student-id');
 const adminStudentNameInput = document.getElementById('admin-student-name');
-const adminStudentNameHint = document.getElementById('admin-student-name-hint');
 const adminStudentIdInput = document.getElementById('admin-student-id');
-const adminStudentIdHint = document.getElementById('admin-student-id-hint');
 const adminStudentPinInput = document.getElementById('admin-student-pin');
 const adminStudentPinHint = document.getElementById('admin-student-pin-hint');
 const btnCloseAdminStudentModal = document.getElementById('btn-close-admin-student-modal');
 
+// Delete Confirm Modal
 const modalDeleteConfirm = document.getElementById('modal-delete-confirm');
 const deleteModalTitle = document.getElementById('delete-modal-title');
 const deleteModalText = document.getElementById('delete-modal-text');
@@ -52,10 +47,10 @@ const btnGotoTeacherView = document.getElementById('btn-goto-teacher-view');
 const btnAdminLogout = document.getElementById('btn-admin-logout');
 
 let pendingDeleteAction = null;
+let teachersCache = {};
 
-// SVG Icons
 const trashIconSVG = `
-<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <polyline points="3 6 5 6 21 6"></polyline>
     <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
     <path d="M10 11v6"></path><path d="M14 11v6"></path>
@@ -63,85 +58,65 @@ const trashIconSVG = `
 </svg>`;
 
 const editIconSVG = `
-<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
 </svg>`;
 
-function showToast(message, type = 'success') {
-    if (!toastContainer) return;
-    const toast = document.createElement('div');
-    toast.className = `toast ${type}`;
-    toast.textContent = message;
-    toastContainer.appendChild(toast);
-    requestAnimationFrame(() => toast.classList.add('show'));
-    setTimeout(() => {
-        toast.classList.remove('show');
-        toast.addEventListener('transitionend', () => toast.remove(), { once: true });
-    }, 2600);
-}
-
-function toAuthPassword(pin) {
-    return String(pin).padEnd(6, '0');
-}
-
-function lockBodyScroll() { document.body.classList.add('modal-open'); }
-function unlockBodyScroll() { document.body.classList.remove('modal-open'); }
-
-// Auth Observer
-onAuthStateChanged(auth, (user) => {
-    if (user && user.email && user.email.toLowerCase() === ADMIN_EMAIL) {
-        loadAllTeachersAndStudents();
-    } else {
-        window.location.href = '../../index.html';
-    }
+requireAdmin(() => {
+    loadAllTeachersAndStudents();
 });
 
-// Load Teachers & Students
 async function loadAllTeachersAndStudents() {
     teachersContainer.innerHTML = '<p style="color:#888;">Loading teachers and student data...</p>';
 
     try {
         const teachersSnap = await get(ref(database, 'teachers'));
         if (!teachersSnap.exists()) {
+            teachersCache = {};
             teachersContainer.innerHTML = '<p style="color:#888;">No teachers registered yet.</p>';
             return;
         }
 
-        teachersContainer.innerHTML = '';
+        teachersCache = teachersSnap.val() || {};
+        const fragment = document.createDocumentFragment();
 
         teachersSnap.forEach((teacherSnap) => {
             const teacherUid = teacherSnap.key;
-            const teacherData = teacherSnap.val();
+            const teacherData = teacherSnap.val() || {};
             const info = teacherData.info || {};
             const studentsObj = teacherData.students || {};
 
-            const teacherName = info.name || (teacherUid === auth.currentUser.uid ? 'Main Admin Teacher' : 'Teacher');
-            const teacherEmail = info.email || (teacherUid === auth.currentUser.uid ? ADMIN_EMAIL : `UID: ${teacherUid}`);
+            const isMainAdmin = teacherUid === auth.currentUser?.uid;
+            const teacherName = info.name || (isMainAdmin ? 'Main Admin Teacher' : 'Teacher');
+            const teacherEmail = info.email || (isMainAdmin ? ADMIN_EMAIL : `UID: ${teacherUid}`);
             const teacherPin = info.pin || '';
-
             const studentKeys = Object.keys(studentsObj);
 
             const card = document.createElement('div');
-            const isMainAdmin = teacherUid === auth.currentUser.uid;
             card.className = 'teacher-card-admin';
             card.id = `teacher-card-${teacherUid}`;
+            card.dataset.teacherUid = teacherUid;
 
-            let studentsHTML = '';
-            if (studentKeys.length === 0) {
-                studentsHTML = '<p style="font-size:12px; color:#888; margin:8px 0;">No students assigned yet.</p>';
-            } else {
+            let studentsHTML = '<p style="font-size:12px; color:#888; margin:8px 0;">No students assigned yet.</p>';
+            if (studentKeys.length > 0) {
                 studentsHTML = '<div class="student-grid-admin">';
                 studentKeys.forEach((sId) => {
-                    const st = studentsObj[sId];
+                    const st = studentsObj[sId] || {};
+                    const stName = escapeHtml(st.name || 'Student');
+                    const safeId = escapeHtml(sId);
+                    const safePin = escapeHtml(st.pin || '');
                     studentsHTML += `
                         <div class="student-item-admin">
                             <div class="student-item-info">
-                                <h5 title="${st.name}">${st.name}</h5>
-                                <p>ID: ${sId} | PIN: ${st.pin}</p>
+                                <h5 title="${stName}">${stName}</h5>
+                                <p>ID: ${safeId}${safePin ? ` | PIN: ${safePin}` : ''}</p>
                             </div>
                             <div class="admin-actions">
-                                <button class="icon-btn-delete" title="Delete Student" onclick="event.stopPropagation(); window.adminConfirmDeleteStudent('${teacherUid}', '${sId}', '${st.name}')">
+                                <button type="button" class="icon-btn-edit" title="Edit Student" data-action="edit-student" data-teacher-uid="${escapeHtml(teacherUid)}" data-student-id="${safeId}">
+                                    ${editIconSVG}
+                                </button>
+                                <button type="button" class="icon-btn-delete" title="Delete Student" data-action="delete-student" data-teacher-uid="${escapeHtml(teacherUid)}" data-student-id="${safeId}">
                                     ${trashIconSVG}
                                 </button>
                             </div>
@@ -152,20 +127,23 @@ async function loadAllTeachersAndStudents() {
             }
 
             card.innerHTML = `
-                <div class="teacher-header-row" onclick="window.toggleTeacherAccordion('${teacherUid}')">
+                <div class="teacher-header-row" data-action="toggle-accordion" data-teacher-uid="${escapeHtml(teacherUid)}">
                     <div class="teacher-info-box">
-                        <h3 class="teacher-name">${teacherName}</h3>
-                        <p class="teacher-meta">ID : ${teacherEmail}</p>
-                        ${teacherPin ? `<p class="teacher-meta">PIN : ${teacherPin}</p>` : ''}
+                        <h3 class="teacher-name">${escapeHtml(teacherName)}</h3>
+                        <p class="teacher-meta">ID : ${escapeHtml(teacherEmail)}</p>
+                        ${teacherPin ? `<p class="teacher-meta">PIN : ${escapeHtml(teacherPin)}</p>` : ''}
                         <span class="teacher-badge-count">${studentKeys.length} Students</span>
                     </div>
                     <span class="accordion-arrow">▾</span>
                 </div>
 
                 <div class="teacher-actions-bar">
-                    <button type="button" class="btn-sm-primary" onclick="event.stopPropagation(); window.adminOpenAddStudent('${teacherUid}', '${teacherName}')">+ Add Student</button>
+                    <button type="button" class="btn-sm-primary" data-action="add-student" data-teacher-uid="${escapeHtml(teacherUid)}">+ Add Student</button>
+                    <button type="button" class="icon-btn-edit" title="Edit Teacher" data-action="edit-teacher" data-teacher-uid="${escapeHtml(teacherUid)}">
+                        ${editIconSVG}
+                    </button>
                     ${!isMainAdmin ? `
-                    <button type="button" class="icon-btn-delete" title="Delete Teacher" onclick="event.stopPropagation(); window.adminConfirmDeleteTeacher('${teacherUid}', '${teacherName}')">
+                    <button type="button" class="icon-btn-delete" title="Delete Teacher" data-action="delete-teacher" data-teacher-uid="${escapeHtml(teacherUid)}">
                         ${trashIconSVG}
                     </button>` : ''}
                 </div>
@@ -176,24 +154,55 @@ async function loadAllTeachersAndStudents() {
                 </div>
             `;
 
-            teachersContainer.appendChild(card);
+            fragment.appendChild(card);
         });
 
+        teachersContainer.innerHTML = '';
+        teachersContainer.appendChild(fragment);
     } catch (err) {
         console.error(err);
         showToast('Error loading teachers.', 'error');
     }
 }
 
-// Accordion Toggle
-window.toggleTeacherAccordion = (teacherUid) => {
-    const card = document.getElementById(`teacher-card-${teacherUid}`);
-    if (card) card.classList.toggle('open');
-};
+// Event Delegation for Teacher & Student Actions (safe against quotes/XSS)
+teachersContainer?.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-action]');
+    if (!target) return;
 
-// Open Add Teacher Modal
+    const action = target.dataset.action;
+    const teacherUid = target.dataset.teacherUid;
+    const studentId = target.dataset.studentId;
+    const teacherData = teachersCache[teacherUid] || {};
+    const info = teacherData.info || {};
+    const teacherName = info.name || (teacherUid === auth.currentUser?.uid ? 'Main Admin Teacher' : 'Teacher');
+
+    if (action === 'toggle-accordion') {
+        document.getElementById(`teacher-card-${teacherUid}`)?.classList.toggle('open');
+        return;
+    }
+
+    e.stopPropagation();
+
+    if (action === 'add-student') {
+        openAddStudentModal(teacherUid, teacherName);
+    } else if (action === 'edit-teacher') {
+        openEditTeacherModal(teacherUid, teacherName, info.email || '');
+    } else if (action === 'delete-teacher') {
+        confirmDeleteTeacher(teacherUid, teacherName);
+    } else if (action === 'edit-student') {
+        const st = teacherData.students?.[studentId] || {};
+        openEditStudentModal(teacherUid, studentId, st.name || '');
+    } else if (action === 'delete-student') {
+        const st = teacherData.students?.[studentId] || {};
+        confirmDeleteStudent(teacherUid, studentId, st.name || studentId);
+    }
+});
+
+// Teacher Modal Open/Close
 btnOpenAddTeacher?.addEventListener('click', () => {
     teacherModeInput.value = 'add';
+    editingTeacherUidInput.value = '';
     modalTeacherTitle.innerText = 'Add New Teacher';
     teacherNameInput.value = '';
     teacherEmailInput.value = '';
@@ -210,44 +219,35 @@ btnOpenAddTeacher?.addEventListener('click', () => {
     lockBodyScroll();
 });
 
-// Open Edit Teacher Modal
-/* window.adminOpenEditTeacher = (teacherUid, name, email, pin = '') => {
+function openEditTeacherModal(teacherUid, name, email) {
     teacherModeInput.value = 'edit';
     editingTeacherUidInput.value = teacherUid;
     modalTeacherTitle.innerText = 'Edit Teacher Info';
     teacherNameInput.value = name;
-
-    // Email is the fixed Auth login credential — cannot be changed after creation
     teacherEmailInput.value = email;
     teacherEmailInput.disabled = true;
     if (teacherEmailHint) {
         teacherEmailHint.textContent = 'Login email is fixed and cannot be changed after creation.';
         teacherEmailHint.className = 'field-hint';
     }
-
-    // PIN/password is also fixed after creation — hide entirely in edit mode
     teacherPasswordGroup.style.display = 'none';
     teacherPasswordInput.required = false;
     teacherPasswordInput.value = '';
-
     modalTeacher.classList.remove('hidden');
     lockBodyScroll();
-}; */
+}
 
 function closeTeacherModal() {
-    if (modalTeacher) modalTeacher.classList.add('hidden');
-    if (formTeacher) formTeacher.reset();
+    modalTeacher?.classList.add('hidden');
+    formTeacher?.reset();
     unlockBodyScroll();
 }
 
 btnCloseTeacherModal?.addEventListener('click', closeTeacherModal);
-if (modalTeacher) {
-    modalTeacher.addEventListener('click', (e) => {
-        if (e.target === modalTeacher) closeTeacherModal();
-    });
-}
+modalTeacher?.addEventListener('click', (e) => {
+    if (e.target === modalTeacher) closeTeacherModal();
+});
 
-// Form Submission for Add / Edit Teacher
 formTeacher?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const mode = teacherModeInput.value;
@@ -260,7 +260,7 @@ formTeacher?.addEventListener('submit', async (e) => {
         return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (mode === 'add' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showToast('Enter a valid email address.', 'error');
         return;
     }
@@ -273,27 +273,20 @@ formTeacher?.addEventListener('submit', async (e) => {
         if (mode === 'add') {
             if (password.length < 6) {
                 showToast('Password must be at least 6 characters.', 'error');
-                saveBtn.disabled = false;
-                saveBtn.innerText = 'Save Teacher';
                 return;
             }
-
             const userCred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
             const newTeacherUid = userCred.user.uid;
             await secondarySignOut(secondaryAuth);
 
-            await set(ref(database, `teachers/${newTeacherUid}/info`), { 
-                name, 
-                email, 
-                authEmail: email, // Preserves creation Auth email
-                pin: password 
+            await set(ref(database, `teachers/${newTeacherUid}/info`), {
+                name,
+                email,
+                authEmail: email,
+                pin: password
             });
             showToast('Teacher created successfully!', 'success');
         } else {
-            // EDIT MODE: Name is the only editable field.
-            // Email and PIN are the Auth login credentials, fixed at creation —
-            // they cannot be changed here without a Cloud Function to update
-            // the actual Firebase Auth account, so we don't touch them.
             const uid = editingTeacherUidInput.value;
             await update(ref(database, `teachers/${uid}/info`), { name });
             showToast('Teacher updated successfully!', 'success');
@@ -310,10 +303,11 @@ formTeacher?.addEventListener('submit', async (e) => {
     }
 });
 
-// Student Modal Open Handlers
-window.adminOpenAddStudent = (teacherUid, teacherName) => {
+// Student Modal Open/Close
+function openAddStudentModal(teacherUid, teacherName) {
     studentModeInput.value = 'add';
     targetTeacherUidInput.value = teacherUid;
+    editingStudentIdInput.value = '';
     adminStudentModalTitle.innerText = `Add Student to ${teacherName}`;
     adminStudentNameInput.value = '';
     adminStudentIdInput.value = '';
@@ -326,9 +320,9 @@ window.adminOpenAddStudent = (teacherUid, teacherName) => {
     if (adminStudentPinHint) adminStudentPinHint.style.display = '';
     modalAdminStudent.classList.remove('hidden');
     lockBodyScroll();
-};
+}
 
-/* window.adminOpenEditStudent = (teacherUid, studentId, studentName, studentPin) => {
+function openEditStudentModal(teacherUid, studentId, studentName) {
     studentModeInput.value = 'edit';
     targetTeacherUidInput.value = teacherUid;
     editingStudentIdInput.value = studentId;
@@ -336,42 +330,41 @@ window.adminOpenAddStudent = (teacherUid, teacherName) => {
     adminStudentNameInput.value = studentName;
     adminStudentIdInput.value = studentId;
     adminStudentIdInput.disabled = true;
-
-    // PIN is the Auth login credential, fixed at creation — hide the field in edit mode
     adminStudentPinInput.value = '';
     adminStudentPinInput.required = false;
     const pinLabel = document.getElementById('admin-student-pin-label');
     if (pinLabel) pinLabel.style.setProperty('display', 'none', 'important');
     adminStudentPinInput.style.display = 'none';
     if (adminStudentPinHint) adminStudentPinHint.style.display = 'none';
-
     modalAdminStudent.classList.remove('hidden');
     lockBodyScroll();
-}; */
+}
 
 function closeAdminStudentModal() {
-    if (modalAdminStudent) modalAdminStudent.classList.add('hidden');
-    if (formAdminStudent) formAdminStudent.reset();
+    modalAdminStudent?.classList.add('hidden');
+    formAdminStudent?.reset();
     unlockBodyScroll();
 }
 
 btnCloseAdminStudentModal?.addEventListener('click', closeAdminStudentModal);
-if (modalAdminStudent) {
-    modalAdminStudent.addEventListener('click', (e) => {
-        if (e.target === modalAdminStudent) closeAdminStudentModal();
-    });
-}
+modalAdminStudent?.addEventListener('click', (e) => {
+    if (e.target === modalAdminStudent) closeAdminStudentModal();
+});
 
 formAdminStudent?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const mode = studentModeInput.value;
     const teacherUid = targetTeacherUidInput.value;
-    const studentId = adminStudentIdInput.value.trim().toLowerCase();
+    const studentId = (mode === 'edit' ? editingStudentIdInput.value : adminStudentIdInput.value).trim().toLowerCase();
     const name = adminStudentNameInput.value.trim();
     const pin = adminStudentPinInput.value.trim();
 
     if (name.length < 3) {
         showToast('Name must be at least 3 characters.', 'error');
+        return;
+    }
+    if (mode === 'add' && !/^[a-z0-9._-]+$/i.test(studentId)) {
+        showToast('Student ID can only contain letters, numbers, dots, underscores, or hyphens.', 'error');
         return;
     }
     if (mode === 'add' && !/^\d{4,}$/.test(pin)) {
@@ -385,18 +378,18 @@ formAdminStudent?.addEventListener('submit', async (e) => {
 
     try {
         if (mode === 'add') {
-            const studentEmail = `${studentId}@student.ukquran.com`;
+            const studentEmail = buildStudentAuthEmail(studentId);
             const authPass = toAuthPassword(pin);
 
             await createUserWithEmailAndPassword(secondaryAuth, studentEmail, authPass);
             await secondarySignOut(secondaryAuth);
 
-            await set(ref(database, `teachers/${teacherUid}/students/${studentId}`), { name, pin });
+            await Promise.all([
+                set(ref(database, `teachers/${teacherUid}/students/${studentId}`), { name, pin }),
+                set(ref(database, `studentMap/${studentId}`), teacherUid)
+            ]);
             showToast('Student created successfully!', 'success');
         } else {
-            // EDIT MODE: Name is the only editable field.
-            // PIN is the Auth login credential, fixed at creation —
-            // changing it here would break login (see teacher edit fix).
             await update(ref(database, `teachers/${teacherUid}/students/${studentId}`), { name });
             showToast('Student updated successfully!', 'success');
         }
@@ -412,41 +405,46 @@ formAdminStudent?.addEventListener('submit', async (e) => {
     }
 });
 
-// Delete Confirm Modal Handlers
-window.adminConfirmDeleteTeacher = (teacherUid, teacherName) => {
+// Delete Confirmation Handlers
+function confirmDeleteTeacher(teacherUid, teacherName) {
     deleteModalTitle.innerText = 'Delete Teacher?';
     deleteModalText.innerText = `Are you sure you want to delete ${teacherName}? All students under this teacher will be removed.`;
     pendingDeleteAction = async () => {
-        await remove(ref(database, `teachers/${teacherUid}`));
+        const studentIds = Object.keys(teachersCache[teacherUid]?.students || {});
+        await Promise.all([
+            remove(ref(database, `teachers/${teacherUid}`)),
+            ...studentIds.map((id) => remove(ref(database, `studentMap/${id}`)))
+        ]);
         showToast(`Teacher ${teacherName} removed.`, 'success');
     };
     modalDeleteConfirm.classList.remove('hidden');
     lockBodyScroll();
-};
+}
 
-window.adminConfirmDeleteStudent = (teacherUid, studentId, studentName) => {
+function confirmDeleteStudent(teacherUid, studentId, studentName) {
     deleteModalTitle.innerText = 'Remove Student?';
     deleteModalText.innerText = `Are you sure you want to remove ${studentName}?`;
     pendingDeleteAction = async () => {
-        await remove(ref(database, `teachers/${teacherUid}/students/${studentId}`));
+        await Promise.all([
+            remove(ref(database, `teachers/${teacherUid}/students/${studentId}`)),
+            remove(ref(database, `studentMap/${studentId}`))
+        ]);
         showToast(`Student ${studentName} removed.`, 'success');
     };
     modalDeleteConfirm.classList.remove('hidden');
     lockBodyScroll();
-};
+}
 
 function closeDeleteConfirmModal() {
-    if (modalDeleteConfirm) modalDeleteConfirm.classList.add('hidden');
+    modalDeleteConfirm?.classList.add('hidden');
     pendingDeleteAction = null;
     unlockBodyScroll();
 }
 
 btnCancelDelete?.addEventListener('click', closeDeleteConfirmModal);
-if (modalDeleteConfirm) {
-    modalDeleteConfirm.addEventListener('click', (e) => {
-        if (e.target === modalDeleteConfirm) closeDeleteConfirmModal();
-    });
-}
+modalDeleteConfirm?.addEventListener('click', (e) => {
+    if (e.target === modalDeleteConfirm) closeDeleteConfirmModal();
+});
 
 btnConfirmDelete?.addEventListener('click', async () => {
     if (!pendingDeleteAction) return;
@@ -458,6 +456,7 @@ btnConfirmDelete?.addEventListener('click', async () => {
         closeDeleteConfirmModal();
         loadAllTeachersAndStudents();
     } catch (err) {
+        console.error(err);
         showToast('Delete operation failed.', 'error');
     } finally {
         btnConfirmDelete.disabled = false;
@@ -466,13 +465,9 @@ btnConfirmDelete?.addEventListener('click', async () => {
 });
 
 btnGotoTeacherView?.addEventListener('click', () => {
-    if (!btnGotoTeacherView) return;
-
     btnGotoTeacherView.disabled = true;
     btnGotoTeacherView.innerHTML = '🏫 Teacher View';
-
-    setTimeout(() => {
-        window.location.href = '../Teacher/teacher.html';
-    }, 120);
+    window.location.href = '../Teacher/teacher.html';
 });
-btnAdminLogout?.addEventListener('click', () => signOut(auth).then(() => window.location.href = '../../index.html'));
+
+btnAdminLogout?.addEventListener('click', () => performLogout('../../index.html'));

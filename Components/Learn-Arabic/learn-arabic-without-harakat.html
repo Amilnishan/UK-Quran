@@ -5,174 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Arabic Letters — Without Harakat</title>
 <link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../CSS/shared-ui.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-    .menu-btn { font-size: 22px; line-height: 1; width: 42px; height: 42px; border-radius: 50%; border: none; background: transparent; color: #111; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .menu-btn:hover { background: rgba(0, 0, 0, 0.05); }
-    .menu-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.24); opacity: 0; visibility: hidden; transition: opacity 0.28s ease; z-index: 1050; }
-    .menu-backdrop.open { opacity: 1; visibility: visible; }
-    .side-menu { position: fixed; top: 0; right: -100%; width: 60vw; max-width: 340px; height: 100vh; background: #fff; box-shadow: -18px 0 45px rgba(0,0,0,0.12); z-index: 1100; transition: right 0.28s ease; display: flex; flex-direction: column; padding: 32px 32px 28px; }
-    .side-menu.open { right: 0; }
-    .side-menu .menu-close-btn { margin-left: auto; border: none; background: transparent; font-size: 28px; line-height: 1; color: #333; cursor: pointer; }
-    .side-menu .menu-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: #888; font-weight: 700; }
-    .side-menu .menu-list { margin-top: 48px; display: flex; flex-direction: column; gap: 28px; }
-    .side-menu .menu-list button { border: none; background: transparent; text-align: left; color: #111; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; padding: 0; cursor: pointer; }
-    .side-menu .menu-list button + button { padding-top: 28px; border-top: 1px solid rgba(0,0,0,0.08); }
-    .side-menu .menu-list button:hover { color: #0f4ad6; }
-
-    /* Hero banner (matches the blue geometric banner style used elsewhere).
-       Acts as the accordion header — click it to reveal the letter list,
-       same pattern as the Juz 30 / Thajweed lesson cards. */
-    .la-hero {
-        margin: 20px 20px 0;
-        border-radius: 20px;
-        overflow: hidden;
-        position: relative;
-        min-height: 120px;
-        background: #ffffff;
-        display: flex;
-        align-items: center;
-        padding: 20px;
-        box-shadow: 0 10px 25px rgba(10, 26, 92, 0.18);
-        cursor: pointer;
-        user-select: none;
-    }
-    .la-hero-sub { border-radius: 20px; display: flex; align-items: center; gap: 16px; width: 100%;height: 120px;     background-image: url("../../images/Banner/banner-2-reverse.webp");
-    background-size: 100% 100%;
-    background-position: center;
-    background-repeat: no-repeat;
- }
-
-    .la-hero-icon {
-        position: relative;
-        z-index: 1;
-        flex-shrink: 0;
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
-        background: rgba(108, 189, 211, 0.16);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color:black;
-        margin-right: 16px;
-    }
+    .la-hero { margin: 20px 20px 0; border-radius: 20px; overflow: hidden; position: relative; min-height: 120px; background: #ffffff; display: flex; align-items: center; padding: 20px; box-shadow: 0 10px 25px rgba(10, 26, 92, 0.18); cursor: pointer; user-select: none; }
+    .la-hero-sub { border-radius: 20px; display: flex; align-items: center; gap: 16px; width: 100%; height: 120px; background-image: url("../../images/Banner/banner-2-reverse.webp"); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; }
     .la-hero-text { position: relative; z-index: 1; flex: 1; }
-    .la-hero-text h2 { margin: 0 0 4px; color: black; font-size: 22px; font-weight: 700; }
-    .la-hero-text p { margin: 0; color: rgb(74, 72, 72); font-size: 13px; }
-    .la-hero-arrow {
-        position: relative;
-        z-index: 1;
-        flex-shrink: 0;
-        color: black;
-        transition: transform 0.25s ease;
-    }
+    .la-hero-arrow { position: relative; z-index: 1; flex-shrink: 0; color: black; transition: transform 0.25s ease; }
     .la-hero.open .la-hero-arrow { transform: rotate(180deg); }
-
     .level-card + .level-card { margin-top: 16px; }
     .level-card .la-hero-sub { background-image: url("../../images/Banner/banner-3-reverse.webp"); }
     #level3-hero .la-hero-sub { background-image: url("../../images/Banner/banner-2-reverse.webp"); }
-
-    .level-actions {
-        display: none;
-        flex-direction: column;
-        gap: 12px;
-        padding: 16px 20px 20px;
-        margin-top: 4px;
-    }
-    .option-btn {
-        align-self: stretch;
-        border: 1px solid #ffffff;
-        border-radius: 16px;
-        padding: 14px 16px;
-        color: #87a6e7;
-         background: #ffffff;
-        font-family: 'Outfit', sans-serif;
-        font-size: 16px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        text-align: left;
-        cursor: pointer;
-        box-shadow: 0 8px 18px rgba(18, 48, 158, 0.24);
-        transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-    }
-    .option-btn:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 10px 20px rgba(18, 48, 158, 0.12);
-    }
-
-    .letter-list {
-        display: none;
-        padding: 18px 20px 20px;
-        flex-direction: column;
-        gap: 12px;
-    }
-    .letter-row {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        background: #ffffff;
-        border-radius: 16px;
-        padding: 12px 14px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        border: 1px solid #f1f5f9;
-        cursor: pointer;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
-        text-align: left;
-        width: 100%;
-        font-family: inherit;
-    }
+    .level-actions { display: none; flex-direction: column; gap: 12px; padding: 16px 20px 20px; margin-top: 4px; }
+    .option-btn { align-self: stretch; border: 1px solid #ffffff; border-radius: 16px; padding: 14px 16px; color: #87a6e7; background: #ffffff; font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; box-shadow: 0 8px 18px rgba(18, 48, 158, 0.24); transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease; }
+    .option-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(18, 48, 158, 0.12); }
+    .letter-list { display: none; padding: 18px 20px 20px; flex-direction: column; gap: 12px; }
+    .letter-row { display: flex; align-items: center; gap: 14px; background: #ffffff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #f1f5f9; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; text-align: left; width: 100%; font-family: inherit; }
     .letter-row:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
     .letter-row:active { transform: translateY(0); }
-    .letter-glyph {
-        flex-shrink: 0;
-        width: 52px;
-        height: 52px;
-        border-radius: 12px;
-        background: #eef2ff;
-        color: #12309e;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'Noto Naskh Arabic', serif;
-        font-size: 26px;
-        font-weight: 600;
-    }
+    .letter-glyph { flex-shrink: 0; width: 52px; height: 52px; border-radius: 12px; background: #eef2ff; color: #12309e; display: flex; align-items: center; justify-content: center; font-family: 'Noto Naskh Arabic', serif; font-size: 26px; font-weight: 600; }
     .letter-info { flex: 1; min-width: 0; }
     .letter-info h4 { margin: 0; font-size: 15px; color: #1f2937; font-weight: 700; }
     .letter-info p { margin: 2px 0 0; font-size: 12px; color: #8a8a8a; }
     .letter-chevron { color: #b8bfd6; flex-shrink: 0; }
-
-    .exam-button {
-        align-self: stretch;
-        border: 1px solid #b1bde5;
-        border-radius: 16px;
-        padding: 14px 16px;
-        background:#87a6e7;
-        color: #ffffff;
-        font-family: 'Outfit', sans-serif;
-        font-size: 16px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        text-align: left;
-        cursor: pointer;
-        box-shadow: 0 8px 18px rgba(18, 48, 158, 0.24);
-        transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-    }
-
+    .exam-button { align-self: stretch; border: 1px solid #b1bde5; border-radius: 16px; padding: 14px 16px; background: #87a6e7; color: #ffffff; font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; box-shadow: 0 8px 18px rgba(18, 48, 158, 0.24); transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease; }
     .exam-button:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 12px 24px rgba(18, 48, 158, 0.3); }
     .exam-button:active { transform: translateY(0); }
     .exam-play { display: inline-flex; align-items: center; gap: 8px; color: #ffffff; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; }
     .exam-play svg { width: 20px; height: 20px; }
-
     @media (max-width: 480px) {
         .la-hero { margin: 16px; padding: 20px 22px; min-height: 110px; }
         .letter-list { padding: 14px 16px 16px; }
@@ -182,61 +44,38 @@
 <body>
 
 <div class="app-container">
-
     <header class="dash-header">
-        <button class="icon-btn" id="btn-back" title="Go Back">
+        <button class="icon-btn" id="btn-back" type="button" title="Go Back">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8E785C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
             </svg>
         </button>
         <h2 style="margin:0; font-size:18px; color: #5C4B37;">LEARN ARABIC</h2>
-        <button class="menu-btn" id="btn-menu" aria-label="Open menu">&#9776;</button>
+        <button class="menu-btn" id="btn-menu" type="button" aria-label="Open menu">&#9776;</button>
     </header>
-
-    <div id="la-menu-backdrop" class="menu-backdrop"></div>
-    <aside id="la-side-menu" class="side-menu" aria-hidden="true">
-        <button type="button" class="menu-close-btn" id="btn-menu-close">&times;</button>
-        <p class="menu-title">UK QURAN</p>
-        <div class="menu-list">
-            <button type="button" id="btn-menu-home">HOME</button>
-            <button type="button" id="btn-menu-thajweed">THAJWEED</button>
-            <button type="button" id="btn-menu-qiraat">QIRA'AT</button>
-            <button type="button" id="btn-menu-learn-arabic">LEARN ARABIC</button>
-            <button type="button" id="btn-menu-certificates">CERTIFICATES</button>
-            <button type="button" id="btn-menu-logout">LOGOUT</button>
-        </div>
-    </aside>
 
     <div class="la-hero" id="la-hero">
         <div class="la-hero-sub">
-
-        <div class="la-hero-text">
-            <p style="margin: 0 0 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em;">LEVEL 1</p>
-            <p style="font-size: 15px; font-weight: 600;">Arabic Letters</p>
+            <div class="la-hero-text">
+                <p style="margin: 0 0 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em;">LEVEL 1</p>
+                <p style="font-size: 15px; font-weight: 600;">Arabic Letters</p>
+            </div>
+            <svg class="la-hero-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
         </div>
-        <svg class="la-hero-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-    </div>
     </div>
 
     <div class="level-actions" id="level-actions">
         <button type="button" class="option-btn" id="learn-arabic-letters-btn">Learn Arabic Letters</button>
         <button type="button" class="exam-button" id="level1-exam-btn">
             <span>LEVEL 1 EXAM</span>
-            <span class="exam-play" aria-hidden="true">
-                <span>PLAY</span>
-                <svg viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M8 5v14l11-7z"></path>
-                </svg>
-            </span>
+            <span class="exam-play" aria-hidden="true"><span>PLAY</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg></span>
         </button>
     </div>
 
-    <div class="letter-list" id="letter-list">
-        <!-- JS injects letter rows here -->
-    </div>
+    <div class="letter-list" id="letter-list"></div>
 
     <div class="level-card" data-level="2">
         <div class="la-hero" id="level2-hero">
@@ -254,13 +93,8 @@
         <div class="level-actions" id="level2-actions">
             <button type="button" class="option-btn" id="learn-arabic-harakat-btn">Learn Arabic Letters [ with Harakat ]</button>
             <button type="button" class="exam-button" id="level2-exam-btn">
-                <span>LEVEL 2 EXAM </span>
-                <span class="exam-play" aria-hidden="true">
-                    <span>PLAY</span>
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M8 5v14l11-7z"></path>
-                    </svg>
-                </span>
+                <span>LEVEL 2 EXAM</span>
+                <span class="exam-play" aria-hidden="true"><span>PLAY</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg></span>
             </button>
         </div>
     </div>
@@ -272,299 +106,24 @@
                     <p style="margin: 0 0 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em;">LEVEL 3</p>
                     <p style="font-size: 15px; font-weight: 600;">Arabic Letters ( Connected )</p>
                 </div>
-
-                <svg class="la-hero-arrow"
-                     width="20"
-                     height="20"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="2"
-                     stroke-linecap="round"
-                     stroke-linejoin="round"
-                     aria-hidden="true">
+                <svg class="la-hero-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
             </div>
         </div>
 
-        <div class="letter-list" id="level3-letter-list">
-            <!-- JS injects the connected-letter rows here. -->
-        </div>
+        <div class="letter-list" id="level3-letter-list"></div>
         <div class="level-actions" id="level3-actions">
             <button type="button" class="option-btn" id="learn-connected-arabic-letters-btn">Learn Connected Arabic Letters</button>
-            <button type="button"
-                    class="exam-button"
-                    id="level3-exam-btn">
+            <button type="button" class="exam-button" id="level3-exam-btn">
                 <span>LEVEL 3 EXAM</span>
-
-                <span class="exam-play" aria-hidden="true">
-                    <span>PLAY</span>
-
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M8 5v14l11-7z"></path>
-                    </svg>
-                </span>
+                <span class="exam-play" aria-hidden="true"><span>PLAY</span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg></span>
             </button>
         </div>
     </div>
-
-
 </div>
 
 <script src="level3-data.js"></script>
-<script>
-    // Same 28-letter set used by the tracer (kept in the same visual order).
-    // Only name + glyph needed here — the tracer owns the actual stroke data.
-    const LETTERS = [
-        { char: "أ", enName: "Alif",  arName: "ألف" },
-        { char: "ب", enName: "Ba",    arName: "باء" },
-        { char: "ت", enName: "Ta",    arName: "تاء" },
-        { char: "ث", enName: "Tha",   arName: "ثاء" },
-        { char: "ج", enName: "Jeem",  arName: "جيم" },
-        { char: "ح", enName: "Haa",   arName: "حاء" },
-        { char: "خ", enName: "Khaa",  arName: "خاء" },
-        { char: "د", enName: "Dal",   arName: "دال" },
-        { char: "ذ", enName: "Thal",  arName: "ذال" },
-        { char: "ر", enName: "Ra",    arName: "راء" },
-        { char: "ز", enName: "Zay",   arName: "زاي" },
-        { char: "س", enName: "Seen",  arName: "سين" },
-        { char: "ش", enName: "Sheen", arName: "شين" },
-        { char: "ص", enName: "Saad",  arName: "صاد" },
-        { char: "ض", enName: "Dad",   arName: "ضاد" },
-        { char: "ط", enName: "Taa",   arName: "طاء" },
-        { char: "ظ", enName: "Dhaa",  arName: "ظاء" },
-        { char: "ع", enName: "Ain",   arName: "عين" },
-        { char: "غ", enName: "Ghain", arName: "غين" },
-        { char: "ف", enName: "Fa",    arName: "فاء" },
-        { char: "ق", enName: "Qaf",   arName: "قاف" },
-        { char: "ك", enName: "Kaf",   arName: "كاف" },
-        { char: "ل", enName: "Lam",   arName: "لام" },
-        { char: "م", enName: "Meem",  arName: "ميم" },
-        { char: "ن", enName: "Nun",   arName: "نون" },
-        { char: "هـ", enName: "Ha",   arName: "هاء" },
-        { char: "و", enName: "Waw",   arName: "واو" },
-        { char: "ي", enName: "Ya",    arName: "ياء" }
-    ];
-
-    const letterList = document.getElementById('letter-list');
-    const levelActions = document.getElementById('level-actions');
-    const learnBtn = document.getElementById('learn-arabic-letters-btn');
-    const level1ExamBtn = document.getElementById('level1-exam-btn');
-    const laHero = document.getElementById('la-hero');
-    const level2Hero = document.getElementById('level2-hero');
-    const level2Actions = document.getElementById('level2-actions');
-    const learnHarakatBtn = document.getElementById('learn-arabic-harakat-btn');
-    const level2ExamBtn = document.getElementById('level2-exam-btn');
-
-    /* =========================================================
-       LEVEL 3
-    ========================================================= */
-
-    const level3Hero = document.getElementById('level3-hero');
-    const level3Actions = document.getElementById('level3-actions');
-    const level3LetterList = document.getElementById('level3-letter-list');
-    const learnConnectedArabicLettersBtn = document.getElementById('learn-connected-arabic-letters-btn');
-    const level3ExamBtn = document.getElementById('level3-exam-btn');
-
-    let viewState = 'closed';
-    let level2Open = false;
-    let level3ViewState = 'closed';
-
-    const setView = (state) => {
-        viewState = state;
-
-        const isOpen = state !== 'closed';
-        laHero.classList.toggle('open', isOpen);
-
-        levelActions.style.display = state === 'menu' ? 'flex' : 'none';
-        levelActions.style.paddingTop = state === 'menu' ? '16px' : '0';
-        levelActions.style.marginTop = state === 'menu' ? '4px' : '0';
-        letterList.style.display = state === 'letters' ? 'flex' : 'none';
-
-        learnBtn.style.textAlign = 'left';
-        learnBtn.style.justifyContent = 'flex-start';
-        learnBtn.style.alignItems = 'center';
-        learnBtn.style.display = 'flex';
-    };
-
-    LETTERS.forEach((letter, index) => {
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.className = 'letter-row';
-        row.innerHTML = `
-            <div class="letter-glyph">${letter.char}</div>
-            <div class="letter-info">
-                <h4>${letter.enName}</h4>
-                <p>Learn to recognize and write</p>
-            </div>
-            <svg class="letter-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-        `;
-        row.addEventListener('click', () => {
-            window.location.href = `tracing.html?letter=${index}`;
-        });
-        letterList.appendChild(row);
-    });
-
-    laHero.addEventListener('click', () => {
-        if (viewState === 'closed' || viewState === 'letters') {
-            setView('menu');
-            return;
-        }
-
-        setView('closed');
-    });
-
-    learnBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        setView('letters');
-    });
-
-    level1ExamBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        window.location.href = 'game-level-1.html';
-    });
-
-    level2Hero.addEventListener('click', () => {
-        level2Open = !level2Open;
-        level2Hero.classList.toggle('open', level2Open);
-        level2Actions.style.display = level2Open ? 'flex' : 'none';
-        level2Actions.style.paddingTop = level2Open ? '16px' : '0';
-        level2Actions.style.marginTop = level2Open ? '4px' : '0';
-    });
-
-    learnHarakatBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        window.location.href = 'level2.html';
-    });
-
-    level2ExamBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        window.location.href = 'game-level-2.html';
-    });
-
-    /* =========================================================
-       LEVEL 3 EVENTS
-    ========================================================= */
-
-    const setLevel3View = (state) => {
-        level3ViewState = state;
-
-        const isOpen = state !== 'closed';
-        level3Hero.classList.toggle('open', isOpen);
-        level3Actions.style.display = state === 'menu' ? 'flex' : 'none';
-        level3Actions.style.paddingTop = state === 'menu' ? '16px' : '0';
-        level3Actions.style.marginTop = state === 'menu' ? '4px' : '0';
-        level3LetterList.style.display = state === 'letters' ? 'flex' : 'none';
-    };
-
-    level3Hero.addEventListener('click', () => {
-        if (level3ViewState === 'closed' || level3ViewState === 'letters') {
-            setLevel3View('menu');
-            return;
-        }
-
-        setLevel3View('closed');
-    });
-
-    learnConnectedArabicLettersBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        setLevel3View('letters');
-    });
-
-    Level3Letters.forEach((letter, index) => {
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.className = 'letter-row';
-        row.innerHTML = `
-            <div class="letter-glyph">${letter.display}</div>
-            <div class="letter-info">
-                <h4>${letter.name}</h4>
-                <p>Learn connected forms</p>
-            </div>
-            <svg class="letter-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-        `;
-        row.addEventListener('click', () => {
-            window.location.href = `level3.html?letter=${index}`;
-        });
-        level3LetterList.appendChild(row);
-    });
-
-    level3ExamBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-
-        window.location.href =
-            'game-level-3.html';
-    });
-
-    const isGuest = sessionStorage.getItem('isGuest') === 'true';
-
-    document.getElementById('btn-back').addEventListener('click', () => {
-            window.location.href = isGuest
-                ? '../Guest/guest.html'
-                : '../Student/student.html';
-        });
-
-    const btnMenu = document.getElementById('btn-menu');
-    const laMenuBackdrop = document.getElementById('la-menu-backdrop');
-    const laSideMenu = document.getElementById('la-side-menu');
-    const btnMenuClose = document.getElementById('btn-menu-close');
-    const btnMenuHome = document.getElementById('btn-menu-home');
-    const btnMenuThajweed = document.getElementById('btn-menu-thajweed');
-    const btnMenuQiraat = document.getElementById('btn-menu-qiraat');
-    const btnMenuLearnArabic = document.getElementById('btn-menu-learn-arabic');
-    const btnMenuCertificates = document.getElementById('btn-menu-certificates');
-    const btnMenuLogout = document.getElementById('btn-menu-logout');
-
-    if (isGuest) {
-        if (btnMenuCertificates) btnMenuCertificates.style.display = 'none';
-        if (btnMenuLogout) btnMenuLogout.textContent = 'EXIT GUEST MODE';
-    }
-
-    const openMenu = () => {
-        laSideMenu.classList.add('open');
-        laMenuBackdrop.classList.add('open');
-        laSideMenu.setAttribute('aria-hidden', 'false');
-    };
-    const closeMenu = () => {
-        laSideMenu.classList.remove('open');
-        laMenuBackdrop.classList.remove('open');
-        laSideMenu.setAttribute('aria-hidden', 'true');
-    };
-
-    btnMenu?.addEventListener('click', (e) => { e.stopPropagation(); openMenu(); });
-    btnMenuClose?.addEventListener('click', closeMenu);
-    laMenuBackdrop?.addEventListener('click', closeMenu);
-
-    btnMenuHome?.addEventListener('click', () => {
-        closeMenu();
-        window.location.href = isGuest ? '../Guest/guest.html' : '../Student/student.html';
-    });
-    btnMenuThajweed?.addEventListener('click', () => {
-        closeMenu();
-        window.location.href = '../Thajweed/thajweed.html';
-    });
-    btnMenuQiraat?.addEventListener('click', () => {
-        closeMenu();
-        window.location.href = '../Qira\'at/qiraat.html';
-    });
-    btnMenuLearnArabic?.addEventListener('click', () => {
-        closeMenu();
-        window.location.href = 'learn-arabic-without-harakat.html';
-    });
-    btnMenuCertificates?.addEventListener('click', () => {
-        closeMenu();
-        window.location.href = '../Certificates/certificates.html';
-    });
-    btnMenuLogout?.addEventListener('click', () => {
-        closeMenu();
-        if (isGuest) sessionStorage.removeItem('isGuest');
-        window.location.href = '../../index.html';
-    });
-</script>
+<script type="module" src="learn-arabic-home.js"></script>
 </body>
 </html>

@@ -1,0 +1,107 @@
+/* ============================================================
+   UK QURAN — SHARED LEARN ARABIC & HARAKAT STYLES
+   ============================================================ */
+
+:root {
+    --la-ink: #121212;
+    --la-muted: #858585;
+    --la-blue: #eaf0ff;
+    --la-symbol: #252b78;
+}
+
+.la-page-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px 8px;
+}
+
+.la-page-header h1 {
+    margin: 0;
+    color: #5c4b37;
+    font-size: 18px;
+    letter-spacing: 0.02em;
+}
+
+.la-page-intro {
+    margin: 18px 20px 14px;
+    color: var(--la-muted);
+    font-size: 14px;
+}
+
+.la-letter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 20px 20px;
+}
+
+.la-letter-row {
+    appearance: none;
+    width: 100%;
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border: 1px solid rgba(225, 229, 239, 0.85);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 10px 24px rgba(39, 47, 83, 0.12);
+    color: var(--la-ink);
+    font-family: 'Outfit', sans-serif;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.la-letter-row:hover,
+.la-letter-row:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(39, 47, 83, 0.16);
+    outline: none;
+}
+
+.la-letter-glyph {
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--la-blue);
+    color: var(--la-symbol);
+    font-family: 'Noto Naskh Arabic', serif;
+    font-size: 26px;
+    line-height: 1;
+}
+
+.la-letter-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.la-letter-info h2 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+.la-letter-info p {
+    margin: 2px 0 0;
+    color: var(--la-muted);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.la-letter-arrow {
+    flex: 0 0 auto;
+    color: #c0c5d2;
+}
+
+@media (max-width: 480px) {
+    .la-letter-list {
+        padding: 0 16px 24px;
+    }
+}

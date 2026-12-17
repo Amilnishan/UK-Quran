@@ -1,0 +1,197 @@
+/* ============================================================
+   UK QURAN — SHARED UI COMPONENTS (Menus, Greeting, Ask CTA)
+   ============================================================ */
+
+.menu-btn {
+    font-size: 22px;
+    line-height: 1;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #111;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.menu-btn:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.menu-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.24);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.28s ease;
+    z-index: 1050;
+}
+
+.menu-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.side-menu {
+    position: fixed;
+    top: 0;
+    right: -100%;
+    width: 60vw;
+    max-width: 340px;
+    height: 100vh;
+    background: #fff;
+    box-shadow: -18px 0 45px rgba(0, 0, 0, 0.12);
+    z-index: 1100;
+    transition: right 0.28s ease;
+    display: flex;
+    flex-direction: column;
+    padding: 32px 32px 28px;
+}
+
+.side-menu.open {
+    right: 0;
+}
+
+.side-menu .menu-close-btn {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    font-size: 28px;
+    line-height: 1;
+    color: #333;
+    cursor: pointer;
+}
+
+.side-menu .menu-title {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #888;
+    font-weight: 700;
+}
+
+.side-menu .menu-list {
+    margin-top: 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.side-menu .menu-list button {
+    border: none;
+    background: transparent;
+    text-align: left;
+    color: #111;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 0;
+    cursor: pointer;
+}
+
+.side-menu .menu-list button + button {
+    padding-top: 28px;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.side-menu .menu-list button:hover,
+.side-menu .menu-list button.is-active {
+    color: #0f4ad6;
+}
+
+/* Header Action Pills */
+.header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.header-actions .header-action-btn {
+    border: none;
+    background: #99aceb;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.header-actions .header-action-btn:hover {
+    background: #dbeafe;
+    color: #1e3a8a;
+    transform: translateY(-1px);
+}
+
+/* Ask CTA Button (Student & Guest Dashboards) */
+.ask-button-row {
+    display: flex;
+    justify-content: flex-end;
+    margin: 8px 20px 0;
+}
+
+.ask-button {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 64px;
+    min-height: 44px;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 20px 0 0 20px;
+    background: #ffffff;
+    color: #99aceb;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    animation: ask-button-size 9s ease-in-out 1;
+}
+
+.ask-button span {
+    position: absolute;
+    white-space: nowrap;
+}
+
+.ask-button .ask-question {
+    opacity: 0;
+    animation: ask-question-visibility 9s ease-in-out 1;
+}
+
+.ask-button .ask-label {
+    animation: ask-label-visibility 9s ease-in-out 1;
+}
+
+@keyframes ask-button-size {
+    0%, 11.1%, 88.9%, 100% { width: 64px; }
+    22.2%, 77.8% { width: 200px; }
+}
+
+@keyframes ask-question-visibility {
+    0%, 11.1%, 88.9%, 100% { opacity: 0; }
+    22.2%, 77.8% { opacity: 1; }
+}
+
+@keyframes ask-label-visibility {
+    0%, 11.1% { opacity: 1; }
+    22.2%, 77.8% { opacity: 0; }
+    88.9%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ask-button, .ask-button .ask-label, .ask-button .ask-question {
+        animation: none;
+    }
+    .ask-button .ask-question {
+        display: none;
+    }
+}

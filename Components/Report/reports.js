@@ -1,105 +1,74 @@
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { ref, get, query, orderByKey, startAt, endAt } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { auth, database } from "../../JavaScript/firebase-config.js";
-import { archivedReports } from '../../JavaScript/archived-data.js';
+import { database } from "../../JavaScript/firebase-config.js";
+import { archivedReports } from "../../JavaScript/archived-data.js";
+import { isAdminEmail, requireTeacher } from "../../JavaScript/core/auth.js";
+import { initSideMenu } from "../../JavaScript/core/ui-shell.js";
+import { escapeHtml, showToast } from "../../JavaScript/core/utils.js";
+import { aggregateMonthlyLogs, calculateAvgGrade, getMostFrequent } from "./report-helpers.js";
 
 let currentTeacherUid = null;
-let studentsObj = {}; // Quick lookup for student names
-let logsData = {};    // All logs for the teacher
+let currentTeacherEmail = '';
+let studentsObj = {};
+let logsData = {};
 let latestReportRows = [];
 let latestReportSummary = { totalStudents: 0, avgGrade: '-', avgPresence: '0%' };
-let currentTeacherEmail = '';
 
-const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F]/;
-
-function containsArabicText(text) {
-    return typeof text === 'string' && ARABIC_RE.test(text);
-}
-
-
-
-// HTML Elements
 const btnBack = document.getElementById('btn-back');
 const filterMonth = document.getElementById('filter-month');
 const filterYear = document.getElementById('filter-year');
-const today = new Date();
-filterMonth.value = String(today.getMonth() + 1).padStart(2, '0');
-filterYear.value = String(today.getFullYear());
 const tableBody = document.getElementById('report-table-body');
 const tableTitle = document.getElementById('table-title');
 const btnDownload = document.getElementById('btn-download-pdf');
-const btnDownloadLabel = document.getElementById('btn-download-label') || btnDownload; // Fallback if label span is missing
-const toastContainer = document.getElementById('toast-container');
-const btnMenu = document.getElementById('btn-menu');
-const btnMenuClose = document.getElementById('btn-menu-close');
-const menuBackdrop = document.getElementById('report-menu-backdrop');
-const menuHome = document.getElementById('btn-menu-home');
-const menuCert = document.getElementById('btn-menu-cert-generator');
-const menuUpload = document.getElementById('btn-menu-upload');
-const menuReport = document.getElementById('btn-menu-report');
-const menuLogout = document.getElementById('btn-menu-logout');
+const btnDownloadLabel = document.getElementById('btn-download-label') || btnDownload;
 
-function showToast(message, type = 'success') {
-    if (!toastContainer) return;
-
-    const toast = document.createElement('div');
-    toast.className = `toast ${type}`;
-    toast.textContent = message;
-    toastContainer.appendChild(toast);
-
-    requestAnimationFrame(() => toast.classList.add('show'));
-
-    setTimeout(() => {
-        toast.classList.remove('show');
-        toast.addEventListener('transitionend', () => toast.remove(), { once: true });
-    }, 2600);
+// Populate Month & Dynamic Year Dropdowns
+const today = new Date();
+if (filterMonth) {
+    filterMonth.value = String(today.getMonth() + 1).padStart(2, '0');
 }
-
-// Go back to Dashboard
-btnBack.addEventListener('click', () => { window.location.href = '../Teacher/teacher.html'; });
-
-if (btnDownload) {
-    btnDownload.addEventListener('click', downloadPdfReport);
-}
-
-function openMenu() {
-    document.getElementById('report-side-menu').classList.add('open');
-    menuBackdrop.classList.add('open');
-    document.getElementById('report-side-menu').setAttribute('aria-hidden', 'false');
-}
-
-function closeMenu() {
-    document.getElementById('report-side-menu').classList.remove('open');
-    menuBackdrop.classList.remove('open');
-    document.getElementById('report-side-menu').setAttribute('aria-hidden', 'true');
-}
-
-if (btnMenu) btnMenu.addEventListener('click', openMenu);
-if (btnMenuClose) btnMenuClose.addEventListener('click', closeMenu);
-if (menuBackdrop) menuBackdrop.addEventListener('click', closeMenu);
-if (menuHome) menuHome.addEventListener('click', () => { window.location.href = '../Teacher/teacher.html'; });
-if (menuCert) menuCert.addEventListener('click', () => { window.location.href = '../Certificate-Generator/certificategenerator.html'; });
-if (menuUpload) menuUpload.addEventListener('click', () => { window.location.href = '../Upload/upload.html'; });
-if (menuReport) menuReport.addEventListener('click', () => { window.location.href = './reports.html'; });
-if (menuLogout) menuLogout.addEventListener('click', () => { window.location.href = '../../index.html'; });
-
-// Check Auth & Load Data
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        currentTeacherUid = user.uid;
-        currentTeacherEmail = user.email ? user.email.toLowerCase() : ''; // Save email
-        showReportLoading();
-        loadAllData();
-    } else {
-        window.location.href = '../../index.html';
+if (filterYear) {
+    const currentYear = today.getFullYear();
+    const startYear = Math.min(2026, currentYear - 1);
+    const endYear = Math.max(2030, currentYear + 2);
+    filterYear.innerHTML = '';
+    for (let y = startYear; y <= endYear; y++) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = String(y);
+        if (y === currentYear) opt.selected = true;
+        filterYear.appendChild(opt);
     }
+}
+
+initSideMenu({ role: 'teacher', activeKey: 'btn-menu-report', title: 'Menu' });
+
+btnBack?.addEventListener('click', () => { window.location.href = '../Teacher/teacher.html'; });
+btnDownload?.addEventListener('click', downloadPdfReport);
+filterMonth?.addEventListener('change', loadAllData);
+filterYear?.addEventListener('change', loadAllData);
+
+requireTeacher((user) => {
+    currentTeacherUid = user.uid;
+    currentTeacherEmail = user.email ? user.email.toLowerCase() : '';
+    showReportLoading();
+    loadAllData();
 });
 
+function showReportLoading() {
+    const totalEl = document.getElementById('report-total-students');
+    const avgPresenceEl = document.getElementById('report-avg-presence');
+    const avgGradeEl = document.getElementById('report-avg-grade');
+    if (totalEl) totalEl.innerHTML = '<span class="loader-inline"></span>';
+    if (avgPresenceEl) avgPresenceEl.innerHTML = '<span class="loader-inline"></span>';
+    if (avgGradeEl) avgGradeEl.innerHTML = '<span class="loader-inline"></span>';
+    if (tableBody) {
+        tableBody.innerHTML = '<tr><td colspan="6" style="padding:20px; text-align:center;"><div class="loader-block"><div class="loader-inline"></div><div>Loading report...</div></div></td></tr>';
+    }
+}
 
 function loadAllData() {
-    const month = filterMonth.value;
-    const year = filterYear.value;
-    const prefix = `${year}-${month}`;
+    if (!currentTeacherUid) return;
+    const prefix = `${filterYear.value}-${filterMonth.value}`;
 
     const studentsRef = ref(database, `teachers/${currentTeacherUid}/students`);
     const logsRef = query(
@@ -109,175 +78,67 @@ function loadAllData() {
         endAt(`${prefix}-31`)
     );
 
-    Promise.all([get(studentsRef), get(logsRef)]).then(([studentSnap, logSnap]) => {
-        studentsObj = studentSnap.exists() ? studentSnap.val() : {};
-        logsData = logSnap.exists() ? logSnap.val() : {};
-        generateReport();
-        hideReportLoading();
-    });
-}
-
-function showReportLoading() {
-    const totalEl = document.getElementById('report-total-students');
-    const avgPresenceEl = document.getElementById('report-avg-presence');
-    const avgGradeEl = document.getElementById('report-avg-grade');
-    if (totalEl) totalEl.innerHTML = '<span class="loader-inline"></span>';
-    if (avgPresenceEl) avgPresenceEl.innerHTML = '<span class="loader-inline"></span>';
-    if (avgGradeEl) avgGradeEl.innerHTML = '<span class="loader-inline"></span>';
-    // table body loader
-    if (tableBody) tableBody.innerHTML = '<tr><td colspan="6" style="padding:20px; text-align:center;"><div class="loader-block"><div class="loader-inline"></div><div>Loading report...</div></div></td></tr>';
-}
-
-function hideReportLoading() {
-    // nothing special; generateReport will overwrite
-    if (!Object.keys(studentsObj).length) {
-        const totalEl = document.getElementById('report-total-students');
-        if (totalEl) totalEl.innerText = '0';
-    }
-}
-
-// Function to analyze text remarks and calculate an overall average grade
-function calculateAvgGrade(remarksArray) {
-    if (remarksArray.length === 0) return "-";
-
-    let totalScore = 0;
-    let validRemarks = 0;
-
-    remarksArray.forEach(remark => {
-        let r = remark.toLowerCase();
-        if (r.includes("excellent") || r.includes("smart") || r.includes("perfect") || r.includes("great") || r.includes("masha")) {
-            totalScore += 5; validRemarks++;
-        } else if (r.includes("good") || r.includes("well") || r.includes("nice")) {
-            totalScore += 4; validRemarks++;
-        } else if (r.includes("average") || r.includes("ok") || r.includes("fine")) {
-            totalScore += 3; validRemarks++;
-        } else if (r.includes("poor") || r.includes("bad") || r.includes("improve")) {
-            totalScore += 2; validRemarks++;
-        }
-    });
-
-    if (validRemarks === 0) return "No Data";
-
-    let avg = totalScore / validRemarks;
-    if (avg >= 4.5) return "Excellent";
-    if (avg >= 3.5) return "Good";
-    if (avg >= 2.5) return "Average";
-    return "Needs Work";
-}
-
-// HELPER FUNCTION: Find the most frequent string in an array (Mode)
-function getMostFrequent(arr) {
-    if (!arr || arr.length === 0) return "-";
-    const counts = {};
-    let maxCount = 0;
-    let mostFrequent = "-";
-    for (let val of arr) {
-        counts[val] = (counts[val] || 0) + 1;
-        if (counts[val] > maxCount) {
-            maxCount = counts[val];
-            mostFrequent = val;
-        }
-    }
-    return mostFrequent;
+    Promise.all([get(studentsRef), get(logsRef)])
+        .then(([studentSnap, logSnap]) => {
+            studentsObj = studentSnap.exists() ? studentSnap.val() : {};
+            logsData = logSnap.exists() ? logSnap.val() : {};
+            generateReport();
+            if (!Object.keys(studentsObj).length) {
+                const totalEl = document.getElementById('report-total-students');
+                if (totalEl) totalEl.innerText = '0';
+            }
+        })
+        .catch((err) => {
+            console.error(err);
+            showToast('Could not load report data.', 'error');
+        });
 }
 
 function generateReport() {
-    document.getElementById('report-total-students').innerText = Object.keys(studentsObj).length;
-
     const month = filterMonth.value;
     const year = filterYear.value;
     const key = `${year}-${month}`;
-
     const monthName = filterMonth.options[filterMonth.selectedIndex].text;
+
     tableTitle.innerText = `Month of ${monthName} ${year}`;
     tableBody.innerHTML = '';
 
-    const prefix = `${year}-${month}`;
-
-    const isMainTeacher = currentTeacherEmail === 'teacher@uk-quran.com';
-
-    if (isMainTeacher && archivedReports[key]) {
-        renderArchivedReport(archivedReports[key], month, year);
-        return; // skip the live Firebase-based logic for main teacher's archived month
+    if (isAdminEmail(currentTeacherEmail) && archivedReports[key]) {
+        renderArchivedReport(archivedReports[key], monthName, year);
+        return;
     }
-    
-let totals = {};
-for (let studentId in studentsObj) {
-    totals[studentId] = {
-        name: studentsObj[studentId].name,
-        newPages: 0, rev: 0, present: 0, absent: 0,
-        loggedDays: 0, remarksList: []
-    };
-}
 
-let allRemarksList = [];
+    document.getElementById('report-total-students').innerText = String(Object.keys(studentsObj).length);
 
-for (let dateKey in logsData) {
-    if (dateKey.startsWith(prefix)) {
-        let dailyLog = logsData[dateKey];
-
-        for (let studentId in dailyLog) {
-            const entry = dailyLog[studentId];
-
-            // Not on current roster (removed since this log was written) —
-            // use the name stored on the log entry itself.
-            if (!totals[studentId]) {
-                totals[studentId] = {
-                    name: entry.name || "Former Student",
-                    newPages: 0, rev: 0, present: 0, absent: 0,
-                    loggedDays: 0, remarksList: []
-                };
-            }
-
-            totals[studentId].loggedDays += 1;
-            totals[studentId].newPages += Number(entry.newPages || 0);
-            totals[studentId].rev += Number(entry.rev || 0);
-
-            if (entry.isPresent) {
-                totals[studentId].present += 1;
-            } else {
-                totals[studentId].absent += 1;
-            }
-
-            if (entry.remarks && entry.remarks.trim() !== "") {
-                totals[studentId].remarksList.push(entry.remarks.trim());
-                allRemarksList.push(entry.remarks.trim());
-            }
-        }
-    }
-}
+    const { totals, allRemarksList } = aggregateMonthlyLogs(studentsObj, logsData, key);
 
     let totalPresencePercentage = 0;
     let studentsWithData = 0;
     latestReportRows = [];
+    const fragment = document.createDocumentFragment();
 
-    for (let id in totals) {
-        let st = totals[id];
-
-        // Only count this student toward the average if they actually have
-        // at least one logged day this month — otherwise dividing by 0 (or
-        // by days before they existed) skews the class average unfairly.
+    for (const id in totals) {
+        const st = totals[id];
         if (st.loggedDays > 0) {
             totalPresencePercentage += (st.present / st.loggedDays) * 100;
             studentsWithData++;
         }
 
         const finalRemark = getMostFrequent(st.remarksList);
-
-        const presentStyle = st.present > 0 ? "color: #137333; font-weight:bold;" : "";
-        const absentStyle = st.absent > 0 ? "color: #b71c1c; font-weight:bold; background:#ffebee;" : "";
-        const remarkStyle = finalRemark !== "-" ? "background:#e8f5e9; color:#1b5e20;" : "";
+        const presentStyle = st.present > 0 ? 'color: #137333; font-weight:bold;' : '';
+        const absentStyle = st.absent > 0 ? 'color: #b71c1c; font-weight:bold; background:#ffebee;' : '';
+        const remarkStyle = finalRemark !== '-' ? 'background:#e8f5e9; color:#1b5e20;' : '';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td>${st.name}</td>
-            <td>${st.newPages > 0 ? st.newPages : ""}</td>
-            <td>${st.rev > 0 ? st.rev : ""}</td>
+            <td>${escapeHtml(st.name)}</td>
+            <td>${st.newPages > 0 ? st.newPages : ''}</td>
+            <td>${st.rev > 0 ? st.rev : ''}</td>
             <td style="${presentStyle}">${st.present}</td>
             <td style="${absentStyle}">${st.absent}</td>
-            <td style="${remarkStyle}; font-size:11px;">${finalRemark}</td>
+            <td style="${remarkStyle}; font-size:11px;">${escapeHtml(finalRemark)}</td>
         `;
-        tableBody.appendChild(tr);
+        fragment.appendChild(tr);
 
         latestReportRows.push({
             name: st.name,
@@ -289,80 +150,80 @@ for (let dateKey in logsData) {
         });
     }
 
-    if (studentsWithData > 0) {
-        let finalAvg = (totalPresencePercentage / studentsWithData).toFixed(0);
-        document.getElementById('report-avg-presence').innerText = `${finalAvg}%`;
-    } else {
-        document.getElementById('report-avg-presence').innerText = `0%`;
-    }
+    tableBody.appendChild(fragment);
 
-    document.getElementById('report-avg-grade').innerText = calculateAvgGrade(allRemarksList);
+    const avgPresenceText = studentsWithData > 0
+        ? `${(totalPresencePercentage / studentsWithData).toFixed(0)}%`
+        : '0%';
+    const avgGradeText = calculateAvgGrade(allRemarksList);
+
+    document.getElementById('report-avg-presence').innerText = avgPresenceText;
+    document.getElementById('report-avg-grade').innerText = avgGradeText;
 
     latestReportSummary = {
         totalStudents: document.getElementById('report-total-students').innerText,
-        avgGrade: document.getElementById('report-avg-grade').innerText,
-        avgPresence: document.getElementById('report-avg-presence').innerText
+        avgGrade: avgGradeText,
+        avgPresence: avgPresenceText
     };
 }
 
-// Re-generate report when dropdowns change
-filterMonth.addEventListener('change', loadAllData);
-  filterYear.addEventListener('change', loadAllData);
-
-function renderArchivedReport(monthData, month, year) {
-    const monthName = filterMonth.options[filterMonth.selectedIndex].text;
+function renderArchivedReport(monthData, monthName, year) {
     tableTitle.innerText = `Month of ${monthName} ${year}`;
     tableBody.innerHTML = '';
-
-    document.getElementById('report-total-students').innerText = monthData.students.length;
+    document.getElementById('report-total-students').innerText = String(monthData.students.length);
 
     let totalPresencePct = 0;
     let studentsWithData = 0;
     latestReportRows = [];
+    const fragment = document.createDocumentFragment();
 
-    monthData.students.forEach(s => {
+    monthData.students.forEach((s) => {
         const totalDays = s.present + s.absent;
         if (totalDays > 0) {
             totalPresencePct += (s.present / totalDays) * 100;
             studentsWithData++;
         }
 
-        const presentStyle = s.present > 0 ? "color: #137333; font-weight:bold;" : "";
-        const absentStyle = s.absent > 0 ? "color: #b71c1c; font-weight:bold; background:#ffebee;" : "";
-        const remarkStyle = s.remarks ? "background:#e8f5e9; color:#1b5e20;" : "";
+        const presentStyle = s.present > 0 ? 'color: #137333; font-weight:bold;' : '';
+        const absentStyle = s.absent > 0 ? 'color: #b71c1c; font-weight:bold; background:#ffebee;' : '';
+        const remarkStyle = s.remarks ? 'background:#e8f5e9; color:#1b5e20;' : '';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td>${s.name}</td>
+            <td>${escapeHtml(s.name)}</td>
             <td></td>
-            <td>${s.rev > 0 ? s.rev : ""}</td>
+            <td>${s.rev > 0 ? s.rev : ''}</td>
             <td style="${presentStyle}">${s.present}</td>
             <td style="${absentStyle}">${s.absent}</td>
-            <td style="${remarkStyle}; font-size:11px;">${s.remarks || "-"}</td>
+            <td style="${remarkStyle}; font-size:11px;">${escapeHtml(s.remarks || '-')}</td>
         `;
-        tableBody.appendChild(tr);
+        fragment.appendChild(tr);
 
         latestReportRows.push({
-            name: s.name, newPages: '', rev: s.rev > 0 ? s.rev : '',
-            present: s.present, absent: s.absent, remark: s.remarks || "-"
+            name: s.name,
+            newPages: '',
+            rev: s.rev > 0 ? s.rev : '',
+            present: s.present,
+            absent: s.absent,
+            remark: s.remarks || '-'
         });
     });
 
-    document.getElementById('report-avg-presence').innerText =
-        studentsWithData > 0 ? `${(totalPresencePct / studentsWithData).toFixed(0)}%` : '0%';
+    tableBody.appendChild(fragment);
+
+    const avgPresenceText = studentsWithData > 0
+        ? `${(totalPresencePct / studentsWithData).toFixed(0)}%`
+        : '0%';
+    document.getElementById('report-avg-presence').innerText = avgPresenceText;
     document.getElementById('report-avg-grade').innerText = '-';
 
     latestReportSummary = {
         totalStudents: monthData.students.length,
         avgGrade: '-',
-        avgPresence: document.getElementById('report-avg-presence').innerText
+        avgPresence: avgPresenceText
     };
 }
 
-// ---------------------------------------------------------------------------
-// PDF EXPORT
-// Uses jsPDF + AutoTable (real vector PDF table, not a screenshot of the DOM).
-// ---------------------------------------------------------------------------
 function downloadPdfReport() {
     const jsPDFLib = window.jspdf && window.jspdf.jsPDF;
     const monthName = filterMonth.options[filterMonth.selectedIndex].text;
@@ -370,7 +231,7 @@ function downloadPdfReport() {
     const fileName = `Quran Learning Report - ${monthName} ${year}.pdf`;
 
     if (!jsPDFLib) {
-        showToast("PDF library failed to load. Opening print dialog instead.", "error");
+        showToast('PDF library failed to load. Opening print dialog instead.', 'error');
         window.print();
         return;
     }
@@ -385,40 +246,38 @@ function downloadPdfReport() {
     try {
         const doc = new jsPDFLib({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
-        // Heading
         doc.setFont('NotoNaskhArabic-Regular');
         doc.setFontSize(18);
         doc.setTextColor(216, 130, 18);
         doc.text(`Monthly Report - ${monthName} ${year}`, 14, 16);
 
-        // Summary cards
-        const cardY = 24, cardH = 18;
+        const cardY = 24;
+        const cardH = 18;
 
-        doc.setFillColor(255, 243, 224); // orange
+        doc.setFillColor(255, 243, 224);
         doc.roundedRect(14, cardY, 90, cardH, 3, 3, 'F');
         doc.setFontSize(9); doc.setTextColor(136, 136, 136); doc.setFont('helvetica', 'normal');
         doc.text('Total Students', 18, cardY + 7);
         doc.setFontSize(14); doc.setTextColor(216, 130, 18); doc.setFont('helvetica', 'bold');
         doc.text(String(latestReportSummary.totalStudents), 18, cardY + 14);
 
-        doc.setFillColor(232, 240, 254); // blue
+        doc.setFillColor(232, 240, 254);
         doc.roundedRect(110, cardY, 85, cardH, 3, 3, 'F');
         doc.setFontSize(9); doc.setTextColor(25, 103, 210); doc.setFont('helvetica', 'normal');
         doc.text('Avg Grade', 114, cardY + 7);
         doc.setFontSize(14); doc.setFont('helvetica', 'bold');
         doc.text(String(latestReportSummary.avgGrade), 114, cardY + 14);
 
-        doc.setFillColor(230, 244, 234); // green
+        doc.setFillColor(230, 244, 234);
         doc.roundedRect(201, cardY, 85, cardH, 3, 3, 'F');
         doc.setFontSize(9); doc.setTextColor(19, 115, 51); doc.setFont('helvetica', 'normal');
         doc.text('Avg Presence', 205, cardY + 7);
         doc.setFontSize(14); doc.setFont('helvetica', 'bold');
         doc.text(String(latestReportSummary.avgPresence), 205, cardY + 14);
 
-        // Table
         const head = [['Name', 'New (NW)', 'Revision (M)', 'Present (A)', 'Absent (AB)', 'Remarks']];
         const rows = latestReportRows.length > 0 ? latestReportRows : getRowsForPdf();
-        const body = rows.map(r => [r.name, r.newPages, r.rev, r.present, r.absent, r.remark || '-']);
+        const body = rows.map((r) => [r.name, r.newPages, r.rev, r.present, r.absent, r.remark || '-']);
 
         doc.autoTable({
             head,
@@ -431,12 +290,9 @@ function downloadPdfReport() {
             didParseCell: (data) => {
                 if (data.section === 'body' && data.column.index === 3) data.cell.styles.textColor = [22, 163, 74];
                 if (data.section === 'body' && data.column.index === 4) data.cell.styles.textColor = [220, 38, 38];
-
-                // Name & Remarks columns — switch font for Arabic text
                 if (data.section === 'body' && (data.column.index === 0 || data.column.index === 5)) {
                     const text = String(data.cell.raw || '');
-                    const hasArabic = /[\u0600-\u06FF]/.test(text);
-                    if (hasArabic) {
+                    if (/[\u0600-\u06FF]/.test(text)) {
                         data.cell.styles.font = 'NotoNaskhArabic-Regular';
                     }
                 }
@@ -446,17 +302,15 @@ function downloadPdfReport() {
         doc.save(fileName);
     } catch (err) {
         console.error(err);
-        showToast("Could not generate PDF. Please try again.", "error");
+        showToast('Could not generate PDF. Please try again.', 'error');
     } finally {
         btnDownload.disabled = false;
         btnDownloadLabel.innerText = originalLabel;
     }
 }
 
-// Fallback
 function getRowsForPdf() {
-    const rows = Array.from(tableBody.querySelectorAll('tr'));
-    return rows.map((tr) => {
+    return Array.from(tableBody.querySelectorAll('tr')).map((tr) => {
         const cells = tr.querySelectorAll('td');
         return {
             name: cells[0]?.innerText.trim() || '-',

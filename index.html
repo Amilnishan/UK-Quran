@@ -10,66 +10,62 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="UK Quran LMS">
     <link rel="apple-touch-icon" href="images/Logo/logo.webp">
-    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
-    <!-- 1. PRELOADER SCREEN (Minimum 3 seconds) -->
+    <!-- PRELOADER SCREEN -->
     <div id="preloader" class="preloader" aria-hidden="false">
         <div class="preloader-content">
             <img src="images/Logo/logo-black-icon.webp" width="90" alt="UK Quran Logo" class="preloader-logo">
             <h2 class="preloader-title">UK Quran</h2>
             <div class="loader-inline5"></div>
-            <p class="preloader-text">Loading....</p>
+            <p class="preloader-text">Loading...</p>
         </div>
     </div>
-    
+
     <!-- MAIN CONTAINER -->
     <div id="login-container" class="login-container hidden">
 
         <!-- Logo Header -->
         <div class="header">
             <div class="logo">
-                <img src="images/Logo/logo-black-icon.webp" alt="logo" height="70px" width="70px" style="border-radius: 100px; border: white 4px solid;">
+                <img src="images/Logo/logo-black-icon.webp" alt="logo" height="70" width="70" style="border-radius: 100px; border: white 4px solid;">
             </div>
             <h1>UK Quran</h1>
         </div>
 
-        <!-- 2. LANDING CONTENT (Tajweed & Qira'at Intro + Choices) -->
+        <!-- LANDING CONTENT -->
         <div id="landing-content" class="landing-content">
             <h2 class="landing-title">Learn the Holy Quran</h2>
-            <p class="landing-subtitle">with Tajweed & Qira'at</p>
+            <p class="landing-subtitle">with Tajweed &amp; Qira'at</p>
             <p class="landing-description">
                 Master Quran recitation, practice Tajweed rules, and track your journey under guided instruction.
             </p>
 
             <div class="landing-actions">
-                <!-- Option A: Standard Login -->
-                <button id="btn-show-login" class="btn-primary1">
+                <button id="btn-show-login" class="btn-primary1" type="button">
                     Login to Account ➔
                 </button>
-                
-                <!-- Option B: Guest Access -->
-                <button id="btn-guest-login" class="btn-guest">
+                <button id="btn-guest-login" class="btn-guest" type="button">
                     📖 Explore Free Lessons (Guest)
                 </button>
             </div>
         </div>
 
-        <!-- 3. STANDARD USER LOGIN FORM -->
+        <!-- USER LOGIN FORM -->
         <form id="login-form" class="hidden">
             <div class="form-header-row">
                 <button type="button" id="btn-back-to-landing" class="btn-back">← Back</button>
                 <span class="form-title">Account Login</span>
             </div>
 
-            <label1 id="lbl-id" style="color:white;">Student ID or Email</label1>
-            <input class="nameinput" type="text" id="input-id" placeholder="ID or email@domain.com" required>
+            <label id="lbl-id" for="input-id" style="color:white;">Student ID or Email</label>
+            <input class="nameinput" type="text" id="input-id" placeholder="ID or email@domain.com" autocomplete="username" required>
 
-            <label1 id="lbl-password" style="color: white;">PIN / Password</label1>
+            <label id="lbl-password" for="input-password" style="color:white;">PIN / Password</label>
             <div class="password-container">
-                <input type="password" id="input-password" placeholder="••••" required>
+                <input type="password" id="input-password" placeholder="••••" autocomplete="current-password" required>
                 <button type="button" id="togglePassword" class="password-toggle" aria-label="Show password" aria-pressed="false">
                     <svg class="icon-eye icon-eye-open" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <path d="M12 5c-5.5 0-9.7 3.5-11.5 7 1.8 3.5 6 7 11.5 7s9.7-3.5 11.5-7C21.7 8.5 17.5 5 12 5Zm0 11.5A4.5 4.5 0 1 1 12 8a4.5 4.5 0 0 1 0 9Zm0-2.2A2.3 2.3 0 1 0 12 9.7a2.3 2.3 0 0 0 0 4.6Z"/>
@@ -84,7 +80,7 @@
         </form>
 
         <div class="footer hidden" id="login-footer">
-            <p>© 2026 UK QURAN • PRIVACY & TERMS</p>
+            <p>© 2026 UK QURAN • PRIVACY &amp; TERMS</p>
         </div>
     </div>
 
@@ -108,7 +104,6 @@
 
     <div id="toast-container" class="toast-container"></div>
 
-    <!-- Loader Script -->
     <script>
     (function(){
         const preloader = document.getElementById('preloader');
@@ -124,31 +119,23 @@
             });
         }
 
-        function waitForReady(){
-            const pageReady = new Promise((resolve) => {
-                if (document.readyState === 'complete') return resolve();
-                window.addEventListener('load', resolve, { once: true });
-            });
+        const pageReady = new Promise((resolve) => {
+            if (document.readyState === 'complete') return resolve();
+            window.addEventListener('load', resolve, { once: true });
+        });
 
-            // Enforce minimum 3 seconds loading delay as requested
-            const minimumDelay = new Promise((resolve) => setTimeout(resolve, 3000));
-            const bgPromise = loadImage('images/Background/download.webp');
-
-            Promise.all([pageReady, bgPromise, minimumDelay]).then(() => {
-                if (preloader) {
-                    preloader.style.opacity = '0';
-                    setTimeout(() => preloader.remove(), 400);
-                }
-                if (loginContainer) {
-                    loginContainer.classList.remove('hidden');
-                }
-            });
-        }
-
-        waitForReady();
+        Promise.all([pageReady, loadImage('images/Background/download.webp')]).then(() => {
+            if (preloader) {
+                preloader.style.opacity = '0';
+                setTimeout(() => preloader.remove(), 350);
+            }
+            if (loginContainer) {
+                loginContainer.classList.remove('hidden');
+            }
+        });
     })();
     </script>
-    
+
     <script type="module" src="JavaScript/app.js"></script>
 </body>
 </html>
