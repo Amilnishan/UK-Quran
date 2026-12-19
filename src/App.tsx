@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { useAuth } from './contexts/AuthContext';
 import { activeFirebaseProjectId, isTestEnvironment } from './lib/firebase';
+import { AdminPage } from './pages/AdminPage';
 import { CertificateGeneratorPage } from './pages/CertificateGeneratorPage';
 import { CertificatesPage } from './pages/CertificatesPage';
 import { GuestPage } from './pages/GuestPage';
@@ -80,15 +81,7 @@ export function App() {
 
       {/* Admin-only Routes */}
       <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-        <Route
-          path="/admin"
-          element={
-            <PendingMigrationPage
-              title="Admin Dashboard"
-              subtitle="Pending Phase 5 migration."
-            />
-          }
-        />
+        <Route path="/admin" element={<AdminPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

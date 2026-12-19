@@ -10,15 +10,20 @@ export interface MenuItem {
   action?: 'logout';
 }
 
-function getMenuItems(role: UserRole): MenuItem[] {
+function getMenuItems(role: UserRole, actualRole: UserRole | null): MenuItem[] {
   if (role === 'teacher' || role === 'admin') {
-    return [
+    const items: MenuItem[] = [];
+    if (actualRole === 'admin') {
+      items.push({ id: 'admin', label: 'ADMIN PANEL', to: '/admin' });
+    }
+    items.push(
       { id: 'home', label: 'HOME', to: '/teacher' },
       { id: 'cert-generator', label: 'CERTIFICATE', to: '/certificate-generator' },
       { id: 'upload', label: 'UPLOAD', to: '/upload' },
       { id: 'report', label: 'REPORT', to: '/reports' },
       { id: 'logout', label: 'LOGOUT', action: 'logout' }
-    ];
+    );
+    return items;
   }
 
   const isGuest = role === 'guest';
@@ -58,8 +63,8 @@ export function SideMenu({
   title = 'UK QURAN'
 }: SideMenuProps) {
   const navigate = useNavigate();
-  const { logout } = useAuth();
-  const items = getMenuItems(role);
+  const { logout, role: actualRole } = useAuth();
+  const items = getMenuItems(role, actualRole);
 
   useEffect(() => {
     if (!open) return;
