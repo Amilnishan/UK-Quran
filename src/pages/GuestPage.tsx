@@ -1,14 +1,39 @@
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/AppShell';
+import { useAuth } from '../contexts/AuthContext';
 
 export function GuestPage() {
   const navigate = useNavigate();
+  const { role, loading, enterGuestMode } = useAuth();
+  const hasAutoInitializedRef = useRef(false);
+
+  // Auto-initialize guest mode on direct /guest URL visit when unauthenticated.
+  // Guarded with a ref so clicking "Exit Guest Mode" does not re-enable it before navigation.
+  useEffect(() => {
+    if (loading || hasAutoInitializedRef.current) return;
+    hasAutoInitializedRef.current = true;
+    if (!role) {
+      enterGuestMode();
+    }
+  }, [loading, role, enterGuestMode]);
+
+  if (loading && !role) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F4F5F7] text-slate-600">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-slate-800" />
+          <p className="text-sm font-medium">Loading Guest Dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AppShell
       title="Guest Learner"
       activeMenuKey="home"
-      roleOverride="guest"
+      roleOverride={role ?? 'guest'}
       showAvatar
       avatarBg="#4A90E2"
       showDonateButton

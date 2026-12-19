@@ -2,9 +2,11 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { useAuth } from './contexts/AuthContext';
 import { activeFirebaseProjectId, isTestEnvironment } from './lib/firebase';
+import { CertificatesPage } from './pages/CertificatesPage';
 import { GuestPage } from './pages/GuestPage';
 import { LoginPage } from './pages/LoginPage';
 import { QiraatPage } from './pages/QiraatPage';
+import { StudentPage } from './pages/StudentPage';
 import { ThajweedPage } from './pages/ThajweedPage';
 
 function PendingMigrationPage({ title, subtitle }: { title: string; subtitle: string }) {
@@ -39,12 +41,12 @@ function PendingMigrationPage({ title, subtitle }: { title: string; subtitle: st
 export function App() {
   return (
     <Routes>
-      {/* Public Landing & Login */}
+      {/* Public Landing, Login & Direct Guest Entry */}
       <Route path="/" element={<LoginPage />} />
+      <Route path="/guest" element={<GuestPage />} />
 
-      {/* Guest & Student Shared Routes */}
+      {/* Guest & Student Shared Lesson Routes */}
       <Route element={<ProtectedRoute allowedRoles={['guest', 'student']} />}>
-        <Route path="/guest" element={<GuestPage />} />
         <Route path="/qiraat" element={<QiraatPage />} />
         <Route path="/thajweed" element={<ThajweedPage />} />
         <Route
@@ -60,24 +62,8 @@ export function App() {
 
       {/* Student-only Routes */}
       <Route element={<ProtectedRoute allowedRoles={['student']} />}>
-        <Route
-          path="/student"
-          element={
-            <PendingMigrationPage
-              title="Student Dashboard"
-              subtitle="Pending Phase 3 migration."
-            />
-          }
-        />
-        <Route
-          path="/certificates"
-          element={
-            <PendingMigrationPage
-              title="Certificates"
-              subtitle="Pending Phase 3 migration."
-            />
-          }
-        />
+        <Route path="/student" element={<StudentPage />} />
+        <Route path="/certificates" element={<CertificatesPage />} />
       </Route>
 
       {/* Teacher & Admin Routes */}
