@@ -1,0 +1,327 @@
+/* Scoped styles for Arabic Tracing Canvas & Falling Tile Games */
+
+/* ================= Tracing Canvas ================= */
+.tr-root {
+  --tr-blue: #003399;
+  --tr-blue-dark: #002266;
+  --tr-good: #1fa15b;
+  --tr-bad: #d13b3b;
+  --tr-gold: #f2b705;
+  --tr-muted: #7a80a0;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #e7ebf7 0%, #f4f6fb 220px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px 12px 40px;
+}
+
+.tr-card {
+  width: 100%;
+  max-width: 400px;
+  background: #ffffff;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0, 25, 90, 0.14);
+}
+
+.tr-header {
+  background: linear-gradient(160deg, var(--tr-blue) 0%, var(--tr-blue-dark) 100%);
+  color: #fff;
+  padding: 16px 14px 20px;
+  text-align: center;
+  position: relative;
+}
+
+.tr-canvas-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  background: repeating-linear-gradient(90deg, rgba(0, 51, 153, 0.05) 0 1px, transparent 1px 100%);
+  background-color: #fbfcff;
+  border: 2px solid #e3e7f5;
+  touch-action: none;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tr-canvas-wrap.correct {
+  border-color: var(--tr-good);
+  box-shadow: 0 0 0 3px rgba(31, 161, 91, 0.12);
+}
+
+.tr-canvas-wrap.wrong {
+  border-color: var(--tr-bad);
+  box-shadow: 0 0 0 3px rgba(209, 59, 59, 0.12);
+}
+
+.tr-signal-icon {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  opacity: 0;
+  transform: scale(0.7);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 2;
+}
+
+.tr-canvas-wrap.correct .tr-signal-correct,
+.tr-canvas-wrap.wrong .tr-signal-wrong {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tr-streak-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.tr-streak-dot.filled {
+  background: var(--tr-gold);
+  transform: scale(1.15);
+}
+
+/* ================= Falling Games (Levels 1 & 2) ================= */
+.fg-root {
+  --fg-ink: #2A2B31;
+  --fg-ink-soft: #6B6D78;
+  --fg-blue: #2F8FE0;
+  --fg-blue-deep: #1E6FC2;
+  --fg-green: #1FA35C;
+  --fg-red: #E9455A;
+  --palette-1: #E63950;
+  --palette-2: #2F6FED;
+  --palette-3: #1FA35C;
+  --palette-4: #7B4FE0;
+  --palette-5: #F2A705;
+  --palette-6: #17A6A6;
+  --palette-7: #EC4899;
+  --palette-8: #F0791F;
+  --palette-9: #5B3FD1;
+  --palette-10: #E0447A;
+  position: relative;
+  width: 100vw;
+  height: 100svh;
+  overflow: hidden;
+  background-image: url("/images/Background/download.webp");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  font-family: 'Baloo 2', 'Baloo Bhaijaan 2', sans-serif;
+}
+
+.fg-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.fg-board {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+
+.fg-tile {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Baloo Bhaijaan 2', sans-serif;
+  font-weight: 600;
+  font-size: 35px;
+  color: var(--tile-color, var(--fg-blue));
+  background: color-mix(in srgb, var(--tile-color, var(--fg-blue)) 16%, white);
+  border-radius: 20px;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 18px rgba(255, 255, 255, 0.45);
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  padding: 0.35em 0.4em;
+  text-shadow: 0 5px 0 rgba(0, 0, 0, 0.1), 0 9px 14px rgba(0, 0, 0, 0.1);
+  will-change: transform, top, left;
+}
+
+.fg-root.fg-level-2 .fg-tile {
+  font-size: clamp(22px, 3.5vw, 36px);
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.fg-tile.repositioning {
+  transition: left 0.85s cubic-bezier(0.34, 1.4, 0.4, 1), top 0.85s cubic-bezier(0.34, 1.4, 0.4, 1);
+}
+
+.fg-tile.correct-pop {
+  animation: fg-pop 0.7s ease;
+}
+
+.fg-tile.wrong-shake {
+  animation: fg-shake 0.5s ease;
+}
+
+.fg-tile.dim {
+  opacity: 0.28;
+}
+
+@keyframes fg-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.5) rotate(-6deg); filter: brightness(1.25); }
+  65% { transform: scale(0.92) rotate(4deg); }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes fg-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20% { transform: translateX(-10px) rotate(-6deg); }
+  40% { transform: translateX(10px) rotate(6deg); }
+  60% { transform: translateX(-7px) rotate(-4deg); }
+  80% { transform: translateX(7px) rotate(4deg); }
+}
+
+.fg-heart {
+  width: 30px;
+  height: 30px;
+  transition: transform 0.3s ease;
+}
+
+.fg-heart.lost {
+  animation: fg-heart-lost 0.5s ease forwards;
+}
+
+@keyframes fg-heart-lost {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.4); }
+  100% { transform: scale(0.85); opacity: 0.35; }
+}
+
+.fg-speaker.speaking {
+  animation: fg-pulse 0.6s ease infinite;
+}
+
+@keyframes fg-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.fg-feedback {
+  position: absolute;
+  top: 24vh;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px) scale(0.9);
+  padding: 10px 26px;
+  border-radius: 999px;
+  font-family: 'Baloo Bhaijaan 2', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 7;
+  white-space: nowrap;
+}
+
+.fg-feedback.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.fg-feedback.good {
+  background: linear-gradient(135deg, #2FC97D, var(--fg-green));
+}
+
+.fg-feedback.bad {
+  background: linear-gradient(135deg, #F0616F, var(--fg-red));
+}
+
+.fg-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: max(16px, env(safe-area-inset-top)) 20px 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  z-index: 6;
+}
+
+.fg-hud.visible {
+  opacity: 1;
+}
+
+.fg-prompt-wrap {
+  position: absolute;
+  top: 9vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 6;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.fg-prompt-wrap.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fg-gameover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: rgba(251, 250, 246, 0.92);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  z-index: 9;
+  padding: 0 24px;
+}
+
+.fg-gameover.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (max-width: 600px) {
+  .fg-tile {
+    font-size: 26px;
+    padding: 0.22em 0.28em;
+    border-radius: 12px;
+  }
+  .fg-root.fg-level-2 .fg-tile {
+    font-size: clamp(22px, 6.2vw, 36px);
+  }
+}

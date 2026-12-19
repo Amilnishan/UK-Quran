@@ -1,7 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { useAuth } from './contexts/AuthContext';
-import { activeFirebaseProjectId, isTestEnvironment } from './lib/firebase';
 import { AdminPage } from './pages/AdminPage';
 import { CertificateGeneratorPage } from './pages/CertificateGeneratorPage';
 import { CertificatesPage } from './pages/CertificatesPage';
@@ -13,35 +11,14 @@ import { StudentPage } from './pages/StudentPage';
 import { TeacherPage } from './pages/TeacherPage';
 import { ThajweedPage } from './pages/ThajweedPage';
 import { UploadPage } from './pages/UploadPage';
-
-function PendingMigrationPage({ title, subtitle }: { title: string; subtitle: string }) {
-  const { role, isGuest, logout } = useAuth();
-
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-      <section className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-          {isTestEnvironment ? 'TEST DB' : 'PROD DB'}: {activeFirebaseProjectId}
-        </span>
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        <p className="text-sm text-slate-600">{subtitle}</p>
-        <p className="text-xs text-slate-500">
-          Active role: <strong>{role ?? 'none'}</strong>
-          {isGuest ? ' (Guest session)' : ''}
-        </p>
-        {role && (
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="cursor-pointer rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Sign Out
-          </button>
-        )}
-      </section>
-    </main>
-  );
-}
+import { GameLevel1Page } from './pages/learn-arabic/GameLevel1Page';
+import { GameLevel2Page } from './pages/learn-arabic/GameLevel2Page';
+import { GameLevel3Page } from './pages/learn-arabic/GameLevel3Page';
+import { HarakatLessonPage } from './pages/learn-arabic/HarakatLessonPage';
+import { LearnArabicHomePage } from './pages/learn-arabic/LearnArabicHomePage';
+import { Level2Page } from './pages/learn-arabic/Level2Page';
+import { Level3Page } from './pages/learn-arabic/Level3Page';
+import { TracingPage } from './pages/learn-arabic/TracingPage';
 
 export function App() {
   return (
@@ -54,15 +31,14 @@ export function App() {
       <Route element={<ProtectedRoute allowedRoles={['guest', 'student']} />}>
         <Route path="/qiraat" element={<QiraatPage />} />
         <Route path="/thajweed" element={<ThajweedPage />} />
-        <Route
-          path="/learn-arabic/*"
-          element={
-            <PendingMigrationPage
-              title="Learn Arabic"
-              subtitle="Pending Phase 6 migration."
-            />
-          }
-        />
+        <Route path="/learn-arabic" element={<LearnArabicHomePage />} />
+        <Route path="/learn-arabic/level2" element={<Level2Page />} />
+        <Route path="/learn-arabic/level2/:mode" element={<HarakatLessonPage />} />
+        <Route path="/learn-arabic/tracing/:mode" element={<TracingPage />} />
+        <Route path="/learn-arabic/level3" element={<Level3Page />} />
+        <Route path="/learn-arabic/game/level1" element={<GameLevel1Page />} />
+        <Route path="/learn-arabic/game/level2" element={<GameLevel2Page />} />
+        <Route path="/learn-arabic/game/level3" element={<GameLevel3Page />} />
       </Route>
 
       {/* Student-only Routes */}
