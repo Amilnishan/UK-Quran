@@ -1,13 +1,78 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --font-sans: 'Outfit', system-ui, -apple-system, sans-serif;
   --font-arabic: 'Noto Naskh Arabic', serif;
+  --primary-orange: #F29C38;
+  --bg-light: #F4F5F7;
+  --text-dark: #333333;
+  --text-muted: #888888;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   font-family: var(--font-sans);
   margin: 0;
-  background-color: #f8fafc;
-  color: #111827;
+  background-color: #F4F5F7;
+  color: #333333;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+/* Ask CTA Button animation (Student & Guest Dashboards) */
+@keyframes ask-button-size {
+  0%, 11.1%, 88.9%, 100% { width: 64px; }
+  22.2%, 77.8% { width: 200px; }
+}
+
+@keyframes ask-question-visibility {
+  0%, 11.1%, 88.9%, 100% { opacity: 0; }
+  22.2%, 77.8% { opacity: 1; }
+}
+
+@keyframes ask-label-visibility {
+  0%, 11.1% { opacity: 1; }
+  22.2%, 77.8% { opacity: 0; }
+  88.9%, 100% { opacity: 1; }
+}
+
+.ask-cta {
+  width: 64px;
+  animation: ask-button-size 9s ease-in-out 1;
+}
+
+.ask-cta-label {
+  animation: ask-label-visibility 9s ease-in-out 1;
+}
+
+.ask-cta-question {
+  opacity: 0;
+  animation: ask-question-visibility 9s ease-in-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-cta,
+  .ask-cta-label,
+  .ask-cta-question {
+    animation: none;
+  }
+  .ask-cta-question {
+    display: none;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.35s ease;
 }
