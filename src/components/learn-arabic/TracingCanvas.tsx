@@ -337,7 +337,7 @@ export function TracingCanvas({ mode, initialLetterIndex, onExit }: TracingCanva
       }
       const audio = new Audio(url);
       fallbackAudioRef.current = audio;
-      audio.play().catch((err) => console.log('Letter audio could not play:', err));
+      audio.play().catch((err) => console.warn('Letter audio could not play:', err));
     };
 
     const playFail = () => {
