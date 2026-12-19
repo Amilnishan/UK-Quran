@@ -1,0 +1,17 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+
+# Local env overrides
+*.local
+
+# Python venv & caches
+.venv/
+__pycache__/
+*.pyc
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
