@@ -2,12 +2,16 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { useAuth } from './contexts/AuthContext';
 import { activeFirebaseProjectId, isTestEnvironment } from './lib/firebase';
+import { CertificateGeneratorPage } from './pages/CertificateGeneratorPage';
 import { CertificatesPage } from './pages/CertificatesPage';
 import { GuestPage } from './pages/GuestPage';
 import { LoginPage } from './pages/LoginPage';
 import { QiraatPage } from './pages/QiraatPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { StudentPage } from './pages/StudentPage';
+import { TeacherPage } from './pages/TeacherPage';
 import { ThajweedPage } from './pages/ThajweedPage';
+import { UploadPage } from './pages/UploadPage';
 
 function PendingMigrationPage({ title, subtitle }: { title: string; subtitle: string }) {
   const { role, isGuest, logout } = useAuth();
@@ -68,42 +72,10 @@ export function App() {
 
       {/* Teacher & Admin Routes */}
       <Route element={<ProtectedRoute allowedRoles={['teacher', 'admin']} />}>
-        <Route
-          path="/teacher"
-          element={
-            <PendingMigrationPage
-              title="Teacher Dashboard"
-              subtitle="Pending Phase 4 migration."
-            />
-          }
-        />
-        <Route
-          path="/reports"
-          element={
-            <PendingMigrationPage
-              title="Monthly Reports"
-              subtitle="Pending Phase 4 migration."
-            />
-          }
-        />
-        <Route
-          path="/certificate-generator"
-          element={
-            <PendingMigrationPage
-              title="Certificate Generator"
-              subtitle="Pending Phase 4 migration."
-            />
-          }
-        />
-        <Route
-          path="/upload"
-          element={
-            <PendingMigrationPage
-              title="Upload Certificates"
-              subtitle="Pending Phase 4 migration."
-            />
-          }
-        />
+        <Route path="/teacher" element={<TeacherPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/certificate-generator" element={<CertificateGeneratorPage />} />
+        <Route path="/upload" element={<UploadPage />} />
       </Route>
 
       {/* Admin-only Routes */}
